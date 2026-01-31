@@ -1,0 +1,51 @@
+{
+  "name": "bitbucket-watcher",
+  "version": "1.0.0",
+  "description": "macOS menu bar app to monitor Bitbucket pipelines",
+  "main": "dist/main.js",
+  "author": "Bitbucket Watcher",
+  "license": "MIT",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc && electron .",
+    "start": "electron .",
+    "package": "tsc && electron-builder --mac",
+    "watch": "tsc --watch"
+  },
+  "build": {
+    "appId": "com.bitbucket-watcher.app",
+    "productName": "Bitbucket Watcher",
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "icon": "assets/icon.icns",
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    },
+    "files": [
+      "dist/**/*",
+      "assets/**/*",
+      "src/ui/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "assets",
+        "to": "assets"
+      }
+    ]
+  },
+  "dependencies": {
+    "@aws-sdk/client-ecs": "^3.978.0",
+    "@aws-sdk/credential-providers": "^3.978.0",
+    "axios": "^1.6.0",
+    "electron-store": "^8.1.0",
+    "menubar": "^9.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "electron": "^28.0.0",
+    "electron-builder": "^24.9.0",
+    "typescript": "^5.3.0"
+  }
+}

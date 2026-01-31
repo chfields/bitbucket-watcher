@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';">
+  <title>Bitbucket Watcher</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Header -->
+    <header class="header">
+      <h1>Bitbucket Watcher</h1>
+      <div class="header-actions">
+        <button id="refreshBtn" class="icon-btn" title="Refresh">
+          <span class="icon">&#x21bb;</span>
+        </button>
+        <button id="pauseBtn" class="icon-btn" title="Pause/Resume">
+          <span class="icon" id="pauseIcon">&#x23F8;</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Tabs -->
+    <nav class="tabs">
+      <button class="tab active" data-tab="pipelines">Pipelines</button>
+      <button class="tab" data-tab="settings">Settings</button>
+    </nav>
+
+    <!-- Pipelines Tab -->
+    <div id="pipelines-tab" class="tab-content active">
+      <div id="not-configured" class="notice" style="display: none;">
+        <p>Not configured yet.</p>
+        <p>Go to Settings to add your Bitbucket credentials and repositories.</p>
+      </div>
+      <div id="pipelines-list" class="pipelines-list">
+        <div class="loading">Loading pipelines...</div>
+      </div>
+    </div>
+
+    <!-- Settings Tab -->
+    <div id="settings-tab" class="tab-content">
+      <form id="settings-form">
+        <section class="settings-section">
+          <h2>Credentials</h2>
+          <div class="form-group">
+            <label for="username">Bitbucket Username</label>
+            <input type="text" id="username" placeholder="your-username" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label for="appPassword">App Password</label>
+            <input type="password" id="appPassword" placeholder="xxxx-xxxx-xxxx-xxxx" autocomplete="off">
+            <small>Create at: Bitbucket Settings &rarr; App passwords (Pipelines: Read permission)</small>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h2>Repositories</h2>
+          <div class="form-group">
+            <label for="repositories">Repositories to Watch</label>
+            <textarea id="repositories" placeholder="workspace/repo1&#10;workspace/repo2" rows="4"></textarea>
+            <small>One repository per line, format: workspace/repo-slug</small>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h2>Polling</h2>
+          <div class="form-group">
+            <label for="pollingInterval">Polling Interval (seconds)</label>
+            <input type="number" id="pollingInterval" min="10" max="300" value="30">
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h2>Notifications</h2>
+          <div class="form-group checkbox-group">
+            <label>
+              <input type="checkbox" id="notifySuccess" checked>
+              Notify on successful builds
+            </label>
+          </div>
+          <div class="form-group checkbox-group">
+            <label>
+              <input type="checkbox" id="notifyFailure" checked>
+              Notify on failed builds
+            </label>
+          </div>
+          <div class="form-group checkbox-group">
+            <label>
+              <input type="checkbox" id="notifyStart">
+              Notify when builds start
+            </label>
+          </div>
+          <div class="form-group checkbox-group">
+            <label>
+              <input type="checkbox" id="notifySound" checked>
+              Play sound with notifications
+            </label>
+          </div>
+          <button type="button" id="testNotificationBtn" class="btn btn-secondary">
+            Test Notification
+          </button>
+        </section>
+
+        <section class="settings-section">
+          <h2>AWS ECS Monitoring</h2>
+          <div class="form-group checkbox-group">
+            <label>
+              <input type="checkbox" id="awsEnabled">
+              Enable ECS deployment monitoring
+            </label>
+          </div>
+          <div id="aws-settings" class="aws-settings" style="display: none;">
+            <div class="form-group">
+              <label for="awsProfile">SSO Profile Name</label>
+              <input type="text" id="awsProfile" placeholder="default" autocomplete="off">
+              <small>Profile name from ~/.aws/config (run: aws sso login --profile &lt;name&gt;)</small>
+            </div>
+            <div class="form-group">
+              <label for="awsRegion">Region</label>
+              <input type="text" id="awsRegion" placeholder="us-east-1" autocomplete="off">
+            </div>
+            <div class="form-group">
+              <button type="button" id="discoverServicesBtn" class="btn btn-secondary">
+                Discover Services
+              </button>
+              <span id="discoverStatus" class="discover-status"></span>
+            </div>
+            <div id="services-container" class="services-container"></div>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h2>Startup</h2>
+          <div class="form-group checkbox-group">
+            <label>
+              <input type="checkbox" id="autoStart">
+              Start on login
+            </label>
+          </div>
+        </section>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Save Settings</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <button id="quitBtn" class="btn btn-link">Quit Bitbucket Watcher</button>
+    </footer>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
