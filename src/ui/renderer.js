@@ -6,6 +6,8 @@ const pauseBtn = document.getElementById('pauseBtn');
 const pauseIcon = document.getElementById('pauseIcon');
 const pipelinesList = document.getElementById('pipelines-list');
 const notConfigured = document.getElementById('not-configured');
+const brokenBuildsSection = document.getElementById('broken-builds');
+const brokenBuildsList = document.getElementById('broken-builds-list');
 const settingsForm = document.getElementById('settings-form');
 const testNotificationBtn = document.getElementById('testNotificationBtn');
 const quitBtn = document.getElementById('quitBtn');
@@ -96,33 +98,73 @@ async function loadPipelines() {
 function renderPipelines(pipelines) {
   if (pipelines.length === 0) {
     pipelinesList.innerHTML = '<div class="loading">No pipelines found</div>';
+    brokenBuildsSection.style.display = 'none';
     return;
   }
 
-  const html = pipelines.slice(0, 15).map(pipeline => {
-    const repoName = pipeline.repository.split('/').pop() || pipeline.repository;
-    const timeAgo = formatTimeAgo(pipeline.createdAt);
-    const statusEmoji = getStatusEmoji(pipeline.status);
-    const statusClass = `status-${pipeline.status}`;
-    const sourceIcon = getSourceIcon(pipeline.source);
+  const displayedPipelines = pipelines.slice(0, 15);
+  const displayedUuids = new Set(displayedPipelines.map(p => p.uuid));
 
-    return `
-      <div class="pipeline-item" data-url="${escapeHtml(pipeline.url)}">
-        <span class="pipeline-status ${statusClass}">${statusEmoji}</span>
-        <div class="pipeline-info">
-          <div class="pipeline-repo">${escapeHtml(repoName)} / ${escapeHtml(pipeline.branch)}</div>
-          <div class="pipeline-meta">${timeAgo}${pipeline.duration ? ` \u2022 ${formatDuration(pipeline.duration)}` : ''}</div>
-        </div>
-        <span class="pipeline-build">#${pipeline.buildNumber}</span>
-        ${sourceIcon}
-      </div>
-    `;
-  }).join('');
+  // Find broken builds not in displayed list
+  const brokenBuilds = findHiddenBrokenBuilds(pipelines, displayedUuids);
 
+  // Render broken builds section
+  if (brokenBuilds.length > 0) {
+    brokenBuildsSection.style.display = 'block';
+    brokenBuildsList.innerHTML = brokenBuilds.map(pipeline => renderPipelineItem(pipeline)).join('');
+    addPipelineClickHandlers(brokenBuildsList);
+  } else {
+    brokenBuildsSection.style.display = 'none';
+  }
+
+  // Render main pipelines list
+  const html = displayedPipelines.map(pipeline => renderPipelineItem(pipeline)).join('');
   pipelinesList.innerHTML = html;
+  addPipelineClickHandlers(pipelinesList);
+}
 
-  // Add click handlers
-  pipelinesList.querySelectorAll('.pipeline-item').forEach(item => {
+// Find broken builds that are latest for their branch but not in displayed list
+function findHiddenBrokenBuilds(pipelines, displayedUuids) {
+  // Group by repo+branch and find latest for each
+  const latestByBranch = new Map();
+  for (const pipeline of pipelines) {
+    const key = `${pipeline.repository}:${pipeline.branch}`;
+    const existing = latestByBranch.get(key);
+    if (!existing || new Date(pipeline.createdAt) > new Date(existing.createdAt)) {
+      latestByBranch.set(key, pipeline);
+    }
+  }
+
+  // Filter to failed ones not in displayed list
+  const failedStatuses = ['failed', 'stopped', 'expired', 'halted'];
+  return Array.from(latestByBranch.values())
+    .filter(p => failedStatuses.includes(p.status) && !displayedUuids.has(p.uuid));
+}
+
+// Render a single pipeline item
+function renderPipelineItem(pipeline) {
+  const repoName = pipeline.repository.split('/').pop() || pipeline.repository;
+  const timeAgo = formatTimeAgo(pipeline.createdAt);
+  const statusEmoji = getStatusEmoji(pipeline.status);
+  const statusClass = `status-${pipeline.status}`;
+  const sourceIcon = getSourceIcon(pipeline.source);
+
+  return `
+    <div class="pipeline-item" data-url="${escapeHtml(pipeline.url)}">
+      <span class="pipeline-status ${statusClass}">${statusEmoji}</span>
+      <div class="pipeline-info">
+        <div class="pipeline-repo">${escapeHtml(repoName)} / ${escapeHtml(pipeline.branch)}</div>
+        <div class="pipeline-meta">${timeAgo}${pipeline.duration ? ` \u2022 ${formatDuration(pipeline.duration)}` : ''}</div>
+      </div>
+      <span class="pipeline-build">#${pipeline.buildNumber}</span>
+      ${sourceIcon}
+    </div>
+  `;
+}
+
+// Add click handlers to pipeline items
+function addPipelineClickHandlers(container) {
+  container.querySelectorAll('.pipeline-item').forEach(item => {
     item.addEventListener('click', () => {
       const url = item.getAttribute('data-url');
       if (url) {

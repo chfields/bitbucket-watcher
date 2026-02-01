@@ -9,6 +9,7 @@ A macOS/Windows menu bar app to monitor Bitbucket Pipelines and AWS ECS deployme
 - **Menu Bar Integration**: Quick access from your system tray
 - **Desktop Notifications**: Get notified on build success, failure, or start
 - **Unified View**: See both Bitbucket and ECS deployments in one place, sorted by time
+- **Broken Builds Section**: Failed builds are surfaced in a dedicated section so they don't get lost when newer builds push them off the list
 
 ## Installation
 
@@ -79,6 +80,10 @@ npm run package
 
 - Cloud icon (☁) = AWS ECS deployment
 - No icon = Bitbucket pipeline
+
+### Broken Builds
+
+Failed builds that are the latest for their branch are always shown in a dedicated "Broken Builds" section at the top, even if they've been pushed off the main list by newer builds. This ensures you never miss a broken build that needs attention.
 
 ## Development
 

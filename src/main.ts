@@ -249,10 +249,34 @@ class BitbucketWatcherApp {
   private updateContextMenu(): void {
     if (!this.tray) return;
 
-    const pipelines = pipelinePoller.getPipelines().slice(0, 10);
+    const allPipelines = pipelinePoller.getPipelines();
+    const displayedPipelines = allPipelines.slice(0, 10);
+    const displayedUuids = new Set(displayedPipelines.map(p => p.uuid));
     const isPaused = pipelinePoller.isPausedState();
 
-    const pipelineMenuItems: Electron.MenuItemConstructorOptions[] = pipelines.map(p => {
+    // Find broken builds not in displayed list
+    const brokenBuilds = this.findHiddenBrokenBuilds(allPipelines, displayedUuids);
+
+    const menuItems: Electron.MenuItemConstructorOptions[] = [];
+
+    // Add broken builds section if any
+    if (brokenBuilds.length > 0) {
+      menuItems.push({
+        label: 'BROKEN BUILDS',
+        enabled: false
+      });
+      brokenBuilds.forEach(p => {
+        const sourceIcon = p.source === 'ecs' ? '\u2601 ' : '';
+        menuItems.push({
+          label: `${this.getStatusEmoji(p.status)} ${sourceIcon}${p.repository.split('/').pop()}/${p.branch} #${p.buildNumber}`,
+          click: () => shell.openExternal(p.url)
+        });
+      });
+      menuItems.push({ type: 'separator' });
+    }
+
+    // Add regular pipelines
+    const pipelineMenuItems: Electron.MenuItemConstructorOptions[] = displayedPipelines.map(p => {
       const sourceIcon = p.source === 'ecs' ? '\u2601 ' : ''; // Cloud for ECS
       return {
         label: `${this.getStatusEmoji(p.status)} ${sourceIcon}${p.repository.split('/').pop()}/${p.branch} #${p.buildNumber}`,
@@ -268,6 +292,7 @@ class BitbucketWatcherApp {
     }
 
     const contextMenu = Menu.buildFromTemplate([
+      ...menuItems,
       ...pipelineMenuItems,
       { type: 'separator' },
       {
@@ -294,6 +319,23 @@ class BitbucketWatcherApp {
     ]);
 
     this.tray.setContextMenu(contextMenu);
+  }
+
+  private findHiddenBrokenBuilds(pipelines: TrackedPipeline[], displayedUuids: Set<string>): TrackedPipeline[] {
+    // Group by repo+branch and find latest for each
+    const latestByBranch = new Map<string, TrackedPipeline>();
+    for (const pipeline of pipelines) {
+      const key = `${pipeline.repository}:${pipeline.branch}`;
+      const existing = latestByBranch.get(key);
+      if (!existing || new Date(pipeline.createdAt) > new Date(existing.createdAt)) {
+        latestByBranch.set(key, pipeline);
+      }
+    }
+
+    // Filter to failed ones not in displayed list
+    const failedStatuses = ['failed', 'stopped', 'expired', 'halted'];
+    return Array.from(latestByBranch.values())
+      .filter(p => failedStatuses.includes(p.status) && !displayedUuids.has(p.uuid));
   }
 
   private getStatusEmoji(status: string): string {
