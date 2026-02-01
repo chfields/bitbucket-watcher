@@ -1,6 +1,6 @@
 {
   "name": "bitbucket-watcher",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "macOS menu bar app to monitor Bitbucket pipelines",
   "main": "dist/main.js",
   "author": "Bitbucket Watcher",
