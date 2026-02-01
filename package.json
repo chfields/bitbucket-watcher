@@ -17,11 +17,20 @@
     "productName": "Bitbucket Watcher",
     "mac": {
       "category": "public.app-category.developer-tools",
-      "icon": "assets/icon.icns",
       "target": [
         "dmg",
         "zip"
       ]
+    },
+    "win": {
+      "icon": "assets/icon-idle.ico",
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
     },
     "files": [
       "dist/**/*",
